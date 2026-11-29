@@ -1,4 +1,6 @@
+import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -329,6 +331,31 @@ class VerifyPdfTests(unittest.TestCase):
 
 
 class RunToolTests(unittest.TestCase):
+    @patch("tools.verify_pdf.subprocess.run", side_effect=PermissionError("not executable"))
+    def test_reports_a_command_that_cannot_be_started(self, _mock_run):
+        with self.assertRaisesRegex(VerificationError, "pdftotext could not be started"):
+            run_tool(["pdftotext", "example.pdf", "-"])
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable permission fixture")
+    def test_cli_reports_a_nonexecutable_poppler_command_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pdf = root / "example.pdf"
+            pdf.write_bytes(b"%PDF-1.4\n")
+            command = root / "pdftotext"
+            command.write_text("not executable\n", encoding="utf-8")
+            command.chmod(0o644)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "verify_pdf.py"), str(pdf)],
+                env={**os.environ, "PATH": folder},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pdftotext could not be started", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     @patch("tools.verify_pdf.subprocess.run", side_effect=FileNotFoundError)
     def test_reports_missing_poppler_command(self, _mock_run):
         with self.assertRaisesRegex(VerificationError, "pip install pypdf"):

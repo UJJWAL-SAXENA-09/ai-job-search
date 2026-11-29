@@ -68,6 +68,8 @@ def run_tool(command):
             "(macOS: brew install poppler, Debian/Ubuntu: apt install poppler-utils, "
             "Windows: choco install poppler)"
         ) from exc
+    except OSError as exc:
+        raise VerificationError(f"{command[0]} could not be started: {exc}") from exc
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or "").strip() or (exc.stdout or "").strip()
         detail = detail or "command failed"
