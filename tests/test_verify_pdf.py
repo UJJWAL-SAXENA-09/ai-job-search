@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr
+import io
 import os
 import subprocess
 import sys
@@ -328,6 +330,32 @@ class VerifyPdfTests(unittest.TestCase):
         self.assertEqual(text, "poppler text")
         self.assertEqual(pages, 2)
         self.assertEqual(mock_run_tool.call_args_list[0][0][0][:3], ["pdftotext", "-layout", "-enc"])
+
+
+class ParserLimitTests(unittest.TestCase):
+    def test_invalid_numeric_limits_are_rejected(self):
+        for flag, value in (("--pages", "0"), ("--pages", "-1"), ("--min-chars", "-1")):
+            with self.subTest(flag=flag, value=value), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    build_parser().parse_args(["example.pdf", flag, value])
+                self.assertEqual(raised.exception.code, 2)
+
+    def test_zero_text_threshold_remains_supported(self):
+        args = build_parser().parse_args(["example.pdf", "--pages", "2", "--min-chars", "0"])
+        self.assertEqual(args.pages, 2)
+        self.assertEqual(args.min_chars, 0)
+
+    def test_cli_rejects_a_negative_threshold_before_reading_the_pdf(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "verify_pdf.py"), str(Path(folder) / "missing.pdf"), "--min-chars", "-1"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("non-negative integer", result.stderr)
+        self.assertNotIn("PDF does not exist", result.stderr)
 
 
 class RunToolTests(unittest.TestCase):

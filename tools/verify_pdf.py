@@ -318,17 +318,31 @@ def verify_pdf(
     return extractor, extracted_text, actual_pages
 
 
+def positive_int(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
+def non_negative_int(value):
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
+    return number
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         description="Verify a PDF's page count and ATS-readable text layer."
     )
     parser.add_argument("pdf", type=Path, help="PDF file to verify")
-    parser.add_argument("--pages", type=int, help="required exact page count")
+    parser.add_argument("--pages", type=positive_int, help="required exact positive page count")
     parser.add_argument(
         "--min-chars",
-        type=int,
+        type=non_negative_int,
         default=1,
-        help="minimum non-whitespace text-layer characters (default: 1)",
+        help="minimum non-whitespace text-layer characters (0 or greater, default: 1)",
     )
     parser.add_argument(
         "--contains",
