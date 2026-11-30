@@ -359,6 +359,29 @@ class ParserLimitTests(unittest.TestCase):
 
 
 class RunToolTests(unittest.TestCase):
+    @patch("tools.verify_pdf.subprocess.run", side_effect=subprocess.TimeoutExpired("pdftotext", 30))
+    def test_reports_a_timed_out_poppler_command(self, _mock_run):
+        with self.assertRaisesRegex(VerificationError, "pdftotext timed out after 30 seconds"):
+            run_tool(["pdftotext", "example.pdf", "-"])
+
+    @unittest.skipUnless(os.name != "nt" and Path("/bin/sleep").exists(), "POSIX sleep fixture")
+    def test_cli_reports_a_stalled_extractor_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pdf = root / "example.pdf"
+            pdf.write_bytes(b"%PDF-1.4\n")
+            command = root / "pdftotext"
+            command.write_text("#!/bin/sh\nexec /bin/sleep 5\n", encoding="utf-8")
+            command.chmod(0o755)
+            stderr = io.StringIO()
+            with patch.dict(os.environ, {"PATH": folder}), patch(
+                "tools.verify_pdf.TOOL_TIMEOUT_SECONDS", 0.05
+            ), redirect_stderr(stderr):
+                code = main([str(pdf)])
+        self.assertEqual(code, 1)
+        self.assertIn("pdftotext timed out", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
+
     @patch("tools.verify_pdf.subprocess.run", side_effect=PermissionError("not executable"))
     def test_reports_a_command_that_cannot_be_started(self, _mock_run):
         with self.assertRaisesRegex(VerificationError, "pdftotext could not be started"):

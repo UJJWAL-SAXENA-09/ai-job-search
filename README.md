@@ -260,6 +260,8 @@ python3 tools/verify_pdf.py cv/main_example.pdf --pages 2 --ascii-dates
 
 Replace the PDF filename and page count with the output and limit for your chosen template. Add `--contains "expected text"` for each contact detail or phrase that must be present. On Windows, use `python` in place of `python3`. Install `pypdf` in that same Python environment or make `pdftotext` available before running the check. Text checks complement a visual review of the rendered pages.
 
+Each Poppler subprocess has a 30-second timeout. A stalled `pdftotext` or `pdfinfo` process reports a failed verification instead of leaving the check waiting indefinitely.
+
 ## Customization
 
 ### Which files to edit manually

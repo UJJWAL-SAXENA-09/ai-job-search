@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # a path anywhere else - a shell rc file, a script the allowlist runs - would be
 # an overwrite nobody was asked about.
 DUMP_TEXT_DIRS = ("cv", "cover_letters")
+TOOL_TIMEOUT_SECONDS = 30
 
 
 class VerificationError(Exception):
@@ -60,7 +61,12 @@ def run_tool(command):
             text=True,
             encoding="utf-8",
             errors="replace",
+            timeout=TOOL_TIMEOUT_SECONDS,
         ).stdout
+    except subprocess.TimeoutExpired as exc:
+        raise VerificationError(
+            f"{command[0]} timed out after {TOOL_TIMEOUT_SECONDS} seconds"
+        ) from exc
     except FileNotFoundError as exc:
         raise VerificationError(
             f"required command '{command[0]}' was not found. "
