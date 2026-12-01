@@ -478,6 +478,14 @@ python3 -m unittest discover -s tests -p 'test_readme*.py'
 
 The first checks repository permissions, ignore rules, and manifests; the second checks README image references. These commands do not search job boards or submit applications. On Windows, use `python` instead of `python3`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the wider checks used for code and workflow changes.
 
+For PDF verification changes, run the focused regression tests:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_verify_pdf.py'
+```
+
+For the full suite, install [requirements-dev.txt](requirements-dev.txt) in a virtual environment and follow the [development environment instructions](CONTRIBUTING.md#development-environment). These dependencies cover linting and spreadsheet tests; they do not install LaTeX or Poppler.
+
 ## Contributing
 
 Thinking about a PR? Read [CONTRIBUTING.md](CONTRIBUTING.md) first - it explains what gets merged, what lives in forks, and why.
