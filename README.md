@@ -486,6 +486,16 @@ python3 -m unittest discover -s tests -p 'test_verify_pdf.py'
 
 For the full suite, install [requirements-dev.txt](requirements-dev.txt) in a virtual environment and follow the [development environment instructions](CONTRIBUTING.md#development-environment). These dependencies cover linting and spreadsheet tests; they do not install LaTeX or Poppler.
 
+### Check a generated PDF
+
+After compiling a CV, check the actual PDF from the repository root:
+
+```bash
+python3 tools/verify_pdf.py cv/main_example.pdf --contains "Professional Experience" --ascii-dates
+```
+
+Replace the path and required text with your generated document and a heading or phrase it should contain. Repeat `--contains` for additional phrases; add `--pages N` when you know the expected positive page count. The command checks the existing PDF without recompiling it. It tries optional `pypdf` first, then Poppler (`pdftotext` and `pdfinfo`); extraction failures exit nonzero. `--ascii-dates` checks the raw text layer for Unicode dashes in year ranges.
+
 ## Contributing
 
 Thinking about a PR? Read [CONTRIBUTING.md](CONTRIBUTING.md) first - it explains what gets merged, what lives in forks, and why.
