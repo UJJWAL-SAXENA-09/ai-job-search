@@ -486,6 +486,16 @@ python3 -m unittest discover -s tests -p 'test_verify_pdf.py'
 
 For the full suite, install [requirements-dev.txt](requirements-dev.txt) in a virtual environment and follow the [development environment instructions](CONTRIBUTING.md#development-environment). These dependencies cover linting and spreadsheet tests; they do not install LaTeX or Poppler.
 
+### Audit saved job keys
+
+Once `/scrape` has created local state, inspect it for malformed keys and repeated posting URLs:
+
+```bash
+python3 tools/job_key.py --audit job_scraper/seen_jobs.json
+```
+
+The JSON report lists malformed keys, duplicate URLs, legacy keys, and the number of keys that differ from the current naming rule. Malformed keys or duplicate URLs produce exit code 1; unreadable state also fails. The audit alone does not rename entries or update the state file. See [tools/job_key.py](tools/job_key.py) for the separate migration option.
+
 ### Check a generated PDF
 
 After compiling a CV, check the actual PDF from the repository root:
